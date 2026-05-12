@@ -1,6 +1,20 @@
 # Maxxi Express
 
-Sistema web de operación para licorería con delivery: POS, caja, inventario por sede, panel en vivo, reportes y app de pedidos para clientes. Pensado como demo funcional para mostrar flujo de negocio en mostrador, delivery y canal app.
+Minimuestra operativa para preventa: POS, caja, inventario por sede, panel en vivo, reportes y app de pedidos para clientes. La empresa puede simular un día de operación en mostrador, delivery y canal app sin instalar software.
+
+## Demo comercial
+
+- **Objetivo:** validar el flujo de negocio antes del desarrollo completo.
+- **Alcance:** minimuestra funcional con datos de ejemplo; no es la versión final del producto.
+- **Acceso recomendado:** abrir la demo en vivo desde PC o celular (ver sección Render más abajo). Este repositorio documenta el código y los accesos de prueba.
+
+### Recorrido sugerido (10–15 min)
+
+1. **Administrador** (`admin` / `admin123`): panel en vivo, reportes, catálogo, clientes y equipo.
+2. **Cajero** (`cajero_smp` / `caja123`, rol Cajero): cobro en mostrador y revisión de caja.
+3. **Cliente** (`cliente1` / `app123`, rol Cliente): pedido delivery desde la app.
+
+En el login elige el **mismo rol** que corresponde a cada cuenta.
 
 ## Qué incluye
 
@@ -12,33 +26,6 @@ Sistema web de operación para licorería con delivery: POS, caja, inventario po
 - App cliente para armar pedidos, elegir medio de pago y confirmar entrega.
 - Bootstrap automático de tablas, datos demo y stock por local en el primer acceso.
 
-## Stack
-
-- PHP 8.1+
-- MySQL / MariaDB
-- HTML y CSS (sin framework frontend)
-
-## Requisitos
-
-- PHP 8.1 o superior con extensión `mysqli`
-- MySQL o MariaDB
-- Servidor web local (Laragon, XAMPP, WAMP o similar)
-
-## Instalación local
-
-1. Clona el repositorio en la carpeta pública de tu servidor, por ejemplo `www/Maxxi_Express` o `htdocs/Maxxi_Express`.
-2. Crea la base de datos vacía en MySQL (por defecto `sistema`).
-3. Copia el archivo de entorno:
-   ```bash
-   copy .env.example .env
-   ```
-   En Linux o macOS usa `cp .env.example .env`.
-4. Edita `.env` con host, usuario, contraseña y nombre de base de datos.
-5. Inicia Apache y MySQL.
-6. Abre en el navegador la URL del proyecto, por ejemplo `http://localhost/Maxxi_Express/login.php`.
-
-En el primer acceso el sistema crea tablas, usuarios demo, sedes, productos, clientes y ventas de ejemplo.
-
 ## Usuarios demo
 
 | Rol | Usuario | Contraseña |
@@ -49,11 +36,52 @@ En el primer acceso el sistema crea tablas, usuarios demo, sedes, productos, cli
 | Cajero Carabayllo | `cajero_carabayllo` | `caja123` |
 | Cliente app | `cliente1` | `app123` |
 
-Usa el mismo rol en el formulario de login que corresponda a cada cuenta.
+## Stack
 
-## Configuración
+- PHP 8.1+
+- MySQL / MariaDB
+- HTML y CSS (sin framework frontend)
 
-Variables en `.env`:
+## Publicar en GitHub
+
+1. Crea un repositorio vacío en GitHub (sin README inicial si ya tienes uno local).
+2. En la carpeta del proyecto:
+   ```bash
+   git remote add origin https://github.com/TU_USUARIO/Maxxi_Express.git
+   git push -u origin main
+   ```
+3. Revisa en GitHub que el README muestre el recorrido de demo y los usuarios de prueba.
+4. No subas `.env` ni credenciales reales; solo `.env.example`.
+
+GitHub publica el código y la documentación. **No ejecuta PHP:** la prueba en navegador requiere la demo en Render (siguiente sección) o una instalación local.
+
+## Demo en vivo (Render)
+
+La URL pública para la preventa se despliega en Render con el `Dockerfile` y `render.yaml` del repositorio. Tras el despliegue, sustituye `TU_URL_RENDER` en este README por la URL real del servicio.
+
+**Enlace demo:** `https://TU_URL_RENDER`
+
+### Desplegar en Render
+
+1. Sube este repositorio a GitHub.
+2. En [Render](https://render.com), crea un **Blueprint** o un **Web Service** conectado al repo.
+3. Usa **Docker** y el `render.yaml` incluido (o el `Dockerfile` directamente).
+4. Deja las variables de entorno del blueprint; la base demo viaja en el mismo contenedor.
+5. Cuando el deploy termine en verde, abre `/login.php` y prueba los tres roles.
+
+En plan gratuito el servicio puede tardar en arrancar tras inactividad; el primer acceso puede demorar unos segundos.
+
+## Instalación local (opcional)
+
+1. Clona el repositorio en la carpeta pública del servidor (`www`, `htdocs`, etc.).
+2. Crea la base de datos vacía en MySQL (por defecto `sistema`).
+3. Copia el entorno: `copy .env.example .env` (Windows) o `cp .env.example .env` (Linux/macOS).
+4. Edita `.env` con host, usuario, contraseña y nombre de base de datos.
+5. Inicia Apache y MySQL y abre `http://localhost/Maxxi_Express/login.php`.
+
+En el primer acceso el sistema crea tablas, usuarios demo, sedes, productos, clientes y ventas de ejemplo.
+
+### Variables en `.env`
 
 | Variable | Descripción | Valor por defecto |
 | --- | --- | --- |
@@ -61,8 +89,6 @@ Variables en `.env`:
 | `DB_USER` | Usuario de MySQL | `root` |
 | `DB_PASSWORD` | Contraseña de MySQL | vacío |
 | `DB_NAME` | Base de datos | `sistema` |
-
-No subas `.env` al repositorio. Solo comparte `.env.example`.
 
 ## Estructura principal
 
@@ -83,25 +109,9 @@ Maxxi_Express/
 └── ventas.php           # POS
 ```
 
-## Publicar en GitHub
-
-1. Crea un repositorio vacío en GitHub.
-2. En la carpeta del proyecto:
-   ```bash
-   git init
-   git add .
-   git commit -m "Publicación inicial de Maxxi Express"
-   git branch -M main
-   git remote add origin https://github.com/TU_USUARIO/Maxxi_Express.git
-   git push -u origin main
-   ```
-3. En el README del repositorio deja visibles la instalación local y los usuarios demo para que quien revise el código pueda levantar la demo sin adivinar credenciales.
-
-GitHub no ejecuta PHP por sí solo. Para que una empresa vea el resultado en vivo necesitas hosting con PHP y MySQL, o indicar en el README que la demo se corre en local con los pasos anteriores.
-
 ## Seguridad
 
-Este proyecto es una demo de portafolio. Las contraseñas de ejemplo son solo para desarrollo. En producción cambia credenciales, restringe accesos y revisa validación de entradas y permisos por rol.
+Demo de preventa: las contraseñas visibles son solo para evaluación. En producción hay que cambiarlas, restringir accesos y revisar permisos por rol.
 
 ## Licencia
 
