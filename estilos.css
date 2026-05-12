@@ -159,6 +159,38 @@ body.login-page {
     line-height: 1.45;
 }
 
+.login-demo-guide {
+    position: relative;
+    z-index: 1;
+    margin-top: 1.35rem;
+    max-width: 28rem;
+    padding: 0.9rem 1rem;
+    border-radius: var(--mx-radius-sm);
+    border: 1px solid rgba(0, 231, 184, 0.22);
+    background: rgba(0, 0, 0, 0.22);
+}
+
+.login-demo-title {
+    margin: 0 0 0.55rem;
+    color: var(--mx-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.login-demo-guide ol {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--mx-muted);
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.login-demo-guide li + li {
+    margin-top: 0.35rem;
+}
+
 .chita-note {
     position: relative;
     z-index: 1;

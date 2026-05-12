@@ -21,6 +21,14 @@ require_once __DIR__ . '/inc/brand.php';
             <h1 class="brand-lockup"><?php echo mx_brand_lockup(); ?></h1>
             <p class="brand-promise">Listo en segundos</p>
             <p class="login-hero-copy">Atención rápida en mostrador, pedidos express y licores de alto giro. Operación pensada para moverse a la velocidad del barrio.</p>
+            <div class="login-demo-guide" role="note">
+                <p class="login-demo-title">Demo comercial · minimuestra</p>
+                <ol>
+                    <li><strong>Administrador</strong> — panel en vivo, reportes, catálogo y equipo.</li>
+                    <li><strong>Cajero</strong> — cobro en mostrador y caja del turno.</li>
+                    <li><strong>Cliente</strong> — pedido delivery desde la app.</li>
+                </ol>
+            </div>
             <div class="login-stats" role="presentation">
                 <div class="login-stat"><strong>&lt;60 s</strong><span>Pedido express en camino</span></div>
                 <div class="login-stat"><strong>1 toque</strong><span>Cobro y caja en el mismo flujo</span></div>
@@ -35,8 +43,7 @@ require_once __DIR__ . '/inc/brand.php';
             <p class="sub">Usuario, contraseña y rol. Sin pasos de más.</p>
             <?php if (isset($_GET['err'])): ?>
                 <div class="login-alert" role="alert">
-                    No pudimos validar el acceso o la base no responde.
-                    Abre <code style="word-break:break-all;">http://localhost/MAXXI_EXPRESS/login.php</code> y confirma que <strong>MySQL</strong> esté en verde en Laragon.
+                    No pudimos validar el acceso o la base no responde. Revisa usuario, contraseña y rol. Si la demo acaba de iniciar, espera unos segundos y vuelve a intentar.
                 </div>
             <?php endif; ?>
             <form action="<?php echo htmlspecialchars(mx_asset('validar.php'), ENT_QUOTES, 'UTF-8'); ?>" method="post" class="form-login" autocomplete="on">
