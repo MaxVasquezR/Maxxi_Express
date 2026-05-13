@@ -36,7 +36,7 @@ $today = mysqli_fetch_assoc(mysqli_query(
 
 $yesterday = mysqli_fetch_assoc(mysqli_query(
     $conexion,
-    "SELECT COALESCE(SUM(total),0) AS total FROM ventas WHERE DATE(created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)"
+    "SELECT COALESCE(SUM(total),0) AS total FROM ventas WHERE DATE(created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY){$localSql}"
 )) ?: ['total' => 0];
 
 $week = mysqli_fetch_assoc(mysqli_query(
@@ -103,18 +103,19 @@ require __DIR__ . '/inc/header.php';
 ?>
 
 <?php if ($vistaCadena): ?>
-    <p class="muted" style="margin:0 0 0.75rem;">Vista cadena · comparativa de las tres sedes.</p>
+    <p class="muted" style="margin:0 0 0.75rem;">Vista cadena · comparativa de las tres sedes (SMP, Comas, Carabayllo).</p>
+    <div class="grid-kpi locale-grid">
+        <?php foreach ($localesKpi as $lk): ?>
+            <div class="kpi-card">
+                <div class="kpi-label"><?php echo htmlspecialchars((string) $lk['nombre'], ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="kpi-value"><?php echo htmlspecialchars(mx_format_soles((float) $lk['hoy']), ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="kpi-hint"><?php echo (int) $lk['tickets']; ?> tickets hoy</div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+<?php else: ?>
+    <p class="muted" style="margin:0 0 0.75rem;">Vista <strong><?php echo htmlspecialchars($localLabel, ENT_QUOTES, 'UTF-8'); ?></strong> · indicadores solo de esta sede. Usa el selector arriba para ver <strong>toda la cadena</strong>.</p>
 <?php endif; ?>
-
-<div class="grid-kpi locale-grid">
-    <?php foreach ($localesKpi as $lk): ?>
-        <div class="kpi-card<?php echo !$vistaCadena && (int) $lk['id'] === $localId ? ' locale-active' : ''; ?>">
-            <div class="kpi-label"><?php echo htmlspecialchars((string) $lk['nombre'], ENT_QUOTES, 'UTF-8'); ?></div>
-            <div class="kpi-value"><?php echo htmlspecialchars(mx_format_soles((float) $lk['hoy']), ENT_QUOTES, 'UTF-8'); ?></div>
-            <div class="kpi-hint"><?php echo (int) $lk['tickets']; ?> tickets hoy</div>
-        </div>
-    <?php endforeach; ?>
-</div>
 
 <div class="grid-kpi">
     <div class="kpi-card">
@@ -156,7 +157,7 @@ require __DIR__ . '/inc/header.php';
                     <p><?php echo htmlspecialchars($i['b'], ENT_QUOTES, 'UTF-8'); ?></p>
                 </div>
             <?php endforeach; ?>
-            <p class="muted" style="margin-top:0.5rem;">Señales generadas al instante con las ventas y el stock del local.</p>
+            <p class="muted" style="margin-top:0.5rem;">Señales según las ventas y el stock<?php echo $vistaCadena ? ' de la cadena' : ' de esta sede'; ?>.</p>
         </div>
     </div>
 </div>

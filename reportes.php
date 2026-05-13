@@ -8,11 +8,13 @@ mx_require_roles(['Administrador']);
 $pageTitle = 'Resumen del día';
 $navActive = 'reportes';
 
+$localSql = mx_admin_local_sql();
+
 $labels = [];
 $vals = [];
 $q = mysqli_query(
     $conexion,
-    "SELECT canal, COALESCE(SUM(total),0) AS t FROM ventas WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY) GROUP BY canal"
+    "SELECT canal, COALESCE(SUM(total),0) AS t FROM ventas WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY){$localSql} GROUP BY canal"
 );
 if ($q) {
     while ($r = mysqli_fetch_assoc($q)) {
@@ -22,7 +24,12 @@ if ($q) {
 }
 
 require __DIR__ . '/inc/header.php';
+$ctxReporte = mx_admin_vista_cadena()
+    ? 'Toda la cadena · últimos 14 días'
+    : 'Sede ' . mx_local_label($conexion) . ' · últimos 14 días';
 ?>
+
+<p class="muted" style="margin:0 0 1rem;"><?php echo htmlspecialchars($ctxReporte, ENT_QUOTES, 'UTF-8'); ?></p>
 
 <div class="grid-2">
     <div class="card">

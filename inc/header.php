@@ -29,8 +29,12 @@ global $conexion;
 <?php if ($clienteLayout): ?>
 <div class="app-client-shell">
     <header class="app-client-topbar">
-        <div class="app-client-brand"><?php echo mx_brand_lockup(); ?></div>
+        <a class="app-client-brand app-client-brand--link" href="<?php echo htmlspecialchars(mx_asset('app.php'), ENT_QUOTES, 'UTF-8'); ?>" aria-label="Inicio · delivery"><?php echo mx_brand_lockup(); ?></a>
         <div class="app-client-user">
+            <nav class="app-client-nav" aria-label="Cliente">
+                <a class="app-client-nav-link<?php echo $navActive === 'app' ? ' is-active' : ''; ?>" href="<?php echo htmlspecialchars(mx_asset('app.php'), ENT_QUOTES, 'UTF-8'); ?>">Catálogo</a>
+                <a class="app-client-nav-link<?php echo ($navActive ?? '') === 'historial' ? ' is-active' : ''; ?>" href="<?php echo htmlspecialchars(mx_asset('mis_pedidos.php'), ENT_QUOTES, 'UTF-8'); ?>">Historial</a>
+            </nav>
             <span class="pill-soft"><?php echo htmlspecialchars(mx_local_label($conexion), ENT_QUOTES, 'UTF-8'); ?></span>
             <a class="btn btn-secondary" href="<?php echo htmlspecialchars(mx_asset('salir.php'), ENT_QUOTES, 'UTF-8'); ?>">Salir</a>
         </div>
@@ -41,15 +45,17 @@ global $conexion;
 <div class="app-shell">
     <label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>
     <aside class="sidebar" id="sidebar">
-        <div class="sidebar-brand">
-            <div class="brand-mark" aria-hidden="true">
-                <span class="brand-mark-letter">M</span>
+        <a class="sidebar-brand-link" href="<?php echo htmlspecialchars(mx_asset('menu.php'), ENT_QUOTES, 'UTF-8'); ?>" aria-label="Ir a inicio">
+            <div class="sidebar-brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <span class="brand-mark-letter">M</span>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name"><?php echo mx_brand_lockup(); ?></span>
+                    <span class="brand-tag"><?php echo htmlspecialchars(mx_brand_tagline(), ENT_QUOTES, 'UTF-8'); ?></span>
+                </div>
             </div>
-            <div class="brand-text">
-                <span class="brand-name"><?php echo mx_brand_lockup(); ?></span>
-                <span class="brand-tag"><?php echo htmlspecialchars(mx_brand_tagline(), ENT_QUOTES, 'UTF-8'); ?></span>
-            </div>
-        </div>
+        </a>
         <div class="sidebar-user">
             <div class="avatar"><?php echo strtoupper(substr($u, 0, 1)); ?></div>
             <div class="sidebar-user-meta">
@@ -83,7 +89,7 @@ global $conexion;
             </label>
             <div class="topbar-title">
                 <h1><?php echo $pt; ?></h1>
-                <p class="topbar-crumb"><?php echo htmlspecialchars(mx_brand_suffix(), ENT_QUOTES, 'UTF-8'); ?> · listo en segundos</p>
+                <p class="topbar-crumb"><a class="topbar-crumb-link" href="<?php echo htmlspecialchars(mx_asset('menu.php'), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars(mx_brand_suffix(), ENT_QUOTES, 'UTF-8'); ?></a> · listo en segundos</p>
             </div>
             <div class="topbar-actions">
                 <?php if ($role === 'Administrador'): ?>

@@ -55,3 +55,6 @@ function mx_nav_active(string $key, string $navActive): string
 {
     return $key === $navActive ? ' is-active' : '';
 }
+
+require_once __DIR__ . '/catalogo.php';
+require_once __DIR__ . '/cliente.php';

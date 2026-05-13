@@ -46,7 +46,12 @@ function mx_bootstrap(mysqli $db): void
     mx_db_add_column_if_missing($db, 'productos', 'combo_detalle', 'TEXT NULL');
     mx_db_add_column_if_missing($db, 'productos', 'codigo_barras', 'VARCHAR(32) NULL');
     mx_db_add_column_if_missing($db, 'productos', 'imagen_key', "VARCHAR(40) NOT NULL DEFAULT 'sku'");
+    mx_db_add_column_if_missing($db, 'productos', 'descripcion', 'TEXT NULL');
     mx_db_add_column_if_missing($db, 'usuarios', 'local_id', 'INT NULL');
+    mx_db_add_column_if_missing($db, 'usuarios', 'email', "VARCHAR(120) NOT NULL DEFAULT ''");
+    mx_db_add_column_if_missing($db, 'usuarios', 'telefono', "VARCHAR(20) NOT NULL DEFAULT ''");
+    mx_db_add_column_if_missing($db, 'usuarios', 'dni', "VARCHAR(16) NOT NULL DEFAULT ''");
+    mx_db_add_column_if_missing($db, 'usuarios', 'whatsapp_promos', 'TINYINT(1) NOT NULL DEFAULT 0');
 
     mysqli_query($db, "
         CREATE TABLE IF NOT EXISTS locales (
@@ -100,6 +105,20 @@ function mx_bootstrap(mysqli $db): void
     mx_db_add_column_if_missing($db, 'ventas', 'cliente_ubicacion', "VARCHAR(255) NOT NULL DEFAULT ''");
     mx_db_add_column_if_missing($db, 'ventas', 'estado_pago', "VARCHAR(20) NOT NULL DEFAULT 'confirmado'");
     mx_db_add_column_if_missing($db, 'ventas', 'estado_pedido', "VARCHAR(20) NOT NULL DEFAULT 'entregado'");
+
+    mysqli_query($db, "
+        CREATE TABLE IF NOT EXISTS mx_checkout_pending (
+            id CHAR(32) NOT NULL,
+            usuario VARCHAR(80) NOT NULL,
+            payload_json MEDIUMTEXT NOT NULL,
+            total DECIMAL(10,2) NOT NULL,
+            preference_id VARCHAR(80) NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            INDEX idx_pref (preference_id),
+            INDEX idx_user (usuario)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
 
     mysqli_query($db, "
         CREATE TABLE IF NOT EXISTS ventas_linea (
@@ -159,12 +178,18 @@ function mx_bootstrap(mysqli $db): void
     $chkCli = mysqli_query($db, "SELECT id FROM usuarios WHERE usuario='cliente1' LIMIT 1");
     if ($chkCli && mysqli_num_rows($chkCli) === 0) {
         $pCli = password_hash('app123', PASSWORD_DEFAULT);
-        mysqli_query($db, "INSERT INTO usuarios (usuario, password, rol, local_id) VALUES (
+        mysqli_query($db, "INSERT INTO usuarios (usuario, password, rol, local_id, email, telefono, dni, whatsapp_promos) VALUES (
             'cliente1',
             '" . mysqli_real_escape_string($db, $pCli) . "',
             'Cliente',
-            NULL
+            NULL,
+            'demo@maxxi.local',
+            '51900000000',
+            '00000001',
+            0
         )");
+    } else {
+        mysqli_query($db, "UPDATE usuarios SET email='demo@maxxi.local', telefono='51900000000', dni='00000001' WHERE usuario='cliente1' AND rol='Cliente' AND (email='' OR telefono='' OR dni='')");
     }
 
     $legacy = mysqli_query($db, "SELECT id, password FROM usuarios WHERE usuario='admin' LIMIT 1");

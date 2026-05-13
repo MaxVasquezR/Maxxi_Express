@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/inc/init.php';
-mx_require_login();
+mx_require_roles(['Administrador']);
 
 $pageTitle = 'Catálogo';
 $navActive = 'productos';

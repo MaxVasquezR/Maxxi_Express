@@ -237,6 +237,11 @@ require __DIR__ . '/inc/header.php';
             </div>
         <?php endif; ?>
         <button type="button" class="btn btn-secondary" onclick="window.print()">Imprimir comprobante</button>
+        <div class="receipt-follow-actions">
+            <a class="btn btn-primary" href="<?php echo htmlspecialchars(mx_asset('ventas.php'), ENT_QUOTES, 'UTF-8'); ?>">Nueva venta</a>
+            <a class="btn btn-secondary" href="<?php echo htmlspecialchars(mx_asset('ventas.php'), ENT_QUOTES, 'UTF-8'); ?>">Seguir en POS</a>
+            <a class="btn btn-secondary subtle" href="<?php echo htmlspecialchars(mx_asset('menu.php'), ENT_QUOTES, 'UTF-8'); ?>">Inicio</a>
+        </div>
     </div>
     <script>window.addEventListener('load', function(){ window.print(); });</script>
 <?php endif; ?>

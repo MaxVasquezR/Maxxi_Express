@@ -14,7 +14,7 @@ require __DIR__ . '/inc/header.php';
 
 <div class="welcome-hero">
     <h2>Hola, <?php echo htmlspecialchars(mx_user(), ENT_QUOTES, 'UTF-8'); ?> — ¿qué hacemos ahora?</h2>
-    <p>Tres sedes (SMP, Comas, Carabayllo) · una caja · una app delivery · inventario por local.</p>
+    <p>Tres sedes (SMP, Comas, Carabayllo), delivery y app por sede. El cajero solo ve su local; el administrador ve toda la cadena cuando lo necesita.</p>
 </div>
 
 <?php if ($rol === 'Administrador'): ?>

@@ -17,33 +17,17 @@ require_once __DIR__ . '/inc/brand.php';
 <div class="login-wrap">
     <section class="login-hero" aria-label="Marca">
         <div class="login-hero-inner">
-            <div class="login-badge">Full delivery <span>24/7</span></div>
             <h1 class="brand-lockup"><?php echo mx_brand_lockup(); ?></h1>
-            <p class="brand-promise">Listo en segundos</p>
-            <p class="login-hero-copy">Atención rápida en mostrador, pedidos express y licores de alto giro. Operación pensada para moverse a la velocidad del barrio.</p>
-            <div class="login-demo-guide" role="note">
-                <p class="login-demo-title">Demo comercial · minimuestra</p>
-                <ol>
-                    <li><strong>Administrador</strong> — panel en vivo, reportes, catálogo y equipo.</li>
-                    <li><strong>Cajero</strong> — cobro en mostrador y caja del turno.</li>
-                    <li><strong>Cliente</strong> — pedido delivery desde la app.</li>
-                </ol>
-            </div>
-            <div class="login-stats" role="presentation">
-                <div class="login-stat"><strong>&lt;60 s</strong><span>Pedido express en camino</span></div>
-                <div class="login-stat"><strong>1 toque</strong><span>Cobro y caja en el mismo flujo</span></div>
-                <div class="login-stat"><strong>24/7</strong><span>Mostrador y delivery siempre activos</span></div>
-            </div>
-            <p class="chita-note" aria-label="Mascota de la cadena en camino"><strong>Chita</strong> · la chita de la cadena · mascota oficial en camino</p>
+            <p class="login-hero-copy muted">Minimuestra: panel interno, POS y pedidos delivery. Credenciales demo en el formulario.</p>
         </div>
     </section>
     <section class="login-panel">
         <div class="login-card">
             <h2>Entrar</h2>
-            <p class="sub">Usuario, contraseña y rol. Sin pasos de más.</p>
+            <p class="sub">Usuario, contraseña y rol.</p>
             <?php if (isset($_GET['err'])): ?>
                 <div class="login-alert" role="alert">
-                    No pudimos validar el acceso o la base no responde. Revisa usuario, contraseña y rol. Si la demo acaba de iniciar, espera unos segundos y vuelve a intentar.
+                    Credenciales incorrectas o base no disponible. Intente de nuevo.
                 </div>
             <?php endif; ?>
             <form action="<?php echo htmlspecialchars(mx_asset('validar.php'), ENT_QUOTES, 'UTF-8'); ?>" method="post" class="form-login" autocomplete="on">
@@ -64,13 +48,16 @@ require_once __DIR__ . '/inc/brand.php';
                         <option value="Cliente">Cliente · delivery</option>
                     </select>
                 </div>
-                <button type="submit" class="btn-login">Entrar ya</button>
+                <button type="submit" class="btn-login">Entrar</button>
             </form>
+            <p class="sub" style="margin-top:1rem;font-size:0.85rem;">
+                ¿Cliente nuevo? <a href="<?php echo htmlspecialchars(mx_asset('registro_cliente.php'), ENT_QUOTES, 'UTF-8'); ?>">Registro</a>
+            </p>
             <p class="sub" style="margin-top:1.25rem;font-size:0.8rem;line-height:1.5;">
-                <strong style="color:var(--mx-text);">Accesos demo:</strong><br>
-                Admin → <code style="color:var(--mx-accent);">admin</code> / <code style="color:var(--mx-accent);">admin123</code><br>
-                Cajero SMP → <code style="color:var(--mx-accent);">cajero_smp</code> · Comas → <code style="color:var(--mx-accent);">cajero_comas</code> · Carabayllo → <code style="color:var(--mx-accent);">cajero_carabayllo</code> / <code style="color:var(--mx-accent);">caja123</code><br>
-                Cliente app → <code style="color:var(--mx-accent);">cliente1</code> / <code style="color:var(--mx-accent);">app123</code>
+                <strong style="color:var(--mx-text);">Demo:</strong>
+                <code style="color:var(--mx-accent);">admin</code> / <code style="color:var(--mx-accent);">admin123</code> ·
+                cajeros <code style="color:var(--mx-accent);">cajero_smp</code> etc. / <code style="color:var(--mx-accent);">caja123</code> ·
+                cliente <code style="color:var(--mx-accent);">cliente1</code> / <code style="color:var(--mx-accent);">app123</code>
             </p>
             <a href="#" class="link-olvido" onclick="return false;">Recuperar cuenta · próxima versión</a>
         </div>
