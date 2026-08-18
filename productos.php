@@ -54,17 +54,21 @@ require __DIR__ . '/inc/header.php';
 <?php if (mx_rol() === 'Administrador'): ?>
 <div class="card" style="margin-bottom:1rem;">
     <h3 style="margin-top:0;">Nuevo SKU</h3>
-    <form method="post" style="display:grid;gap:0.5rem;max-width:520px;">
+    <form method="post" class="form-stack">
         <input type="text" name="nombre" placeholder="Nombre del producto" required>
         <div class="form-row">
-            <input type="text" name="precio" placeholder="Precio" required style="flex:1;">
-            <input type="number" name="stock" placeholder="Stock" value="0" min="0" style="width:120px;">
+            <input type="text" name="precio" placeholder="Precio" required>
+            <input type="number" name="stock" placeholder="Stock" value="0" min="0">
         </div>
         <select name="categoria">
+            <option>Cervezas</option>
             <option>Licores</option>
-            <option>Bebidas</option>
+            <option>Vapes</option>
+            <option>Cigarros</option>
+            <option>Energéticas</option>
+            <option>Mixers</option>
             <option>Snacks</option>
-            <option>Delivery</option>
+            <option>Combos</option>
             <option>General</option>
         </select>
         <button type="submit" name="add_product" value="1" class="btn btn-primary" style="align-self:flex-start;">Añadir al catálogo</button>
@@ -74,10 +78,10 @@ require __DIR__ . '/inc/header.php';
 
 <div class="page-head">
     <h2 style="margin:0;">Inventario activo</h2>
-    <span class="muted">Stock en <?php echo htmlspecialchars($localLabel, ENT_QUOTES, 'UTF-8'); ?> · licores y combos</span>
+    <span class="muted">Stock en <?php echo htmlspecialchars($localLabel, ENT_QUOTES, 'UTF-8'); ?> · surtido express (licor, vape, cerveza)</span>
 </div>
 
-<div class="tabla-wrap">
+<div class="tabla-wrap tabla-wrap--hint">
     <table class="tabla">
         <thead>
             <tr><th>ID</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock sede</th></tr>

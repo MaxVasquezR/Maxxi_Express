@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/inc/init.php';
 mx_require_roles(['Cliente']);
-mx_require_cliente_perfil($conexion);
 
 $pageTitle = 'Historial';
 $navActive = 'historial';
@@ -41,7 +40,7 @@ require __DIR__ . '/inc/header.php';
 <?php if ($rows === []): ?>
     <p class="muted">Sin pedidos registrados.</p>
 <?php else: ?>
-    <div class="tabla-wrap">
+    <div class="tabla-wrap tabla-wrap--hint">
         <table class="tabla">
             <thead>
                 <tr><th>#</th><th>Fecha</th><th>Total</th><th>Sede</th><th>Estado</th><th>Entrega</th></tr>

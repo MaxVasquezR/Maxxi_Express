@@ -45,6 +45,35 @@ function mx_asset(string $file): string
     return $base === '' ? '/' . $file : $base . '/' . $file;
 }
 
+function mx_request_is_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+
+    return strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
+/** URL absoluta (Mercado Pago y enlaces públicos). */
+function mx_absolute_asset(string $file): string
+{
+    $path = mx_asset($file);
+    foreach (['APP_PUBLIC_URL', 'RENDER_EXTERNAL_URL'] as $key) {
+        $raw = getenv($key);
+        if ($raw === false) {
+            $raw = $_SERVER[$key] ?? '';
+        }
+        $base = is_string($raw) ? rtrim(trim($raw), '/') : '';
+        if ($base !== '') {
+            return $base . $path;
+        }
+    }
+    $scheme = mx_request_is_https() ? 'https' : 'http';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+
+    return $scheme . '://' . $host . $path;
+}
+
 function mx_print_stylesheet(): void
 {
     static $printed = false;

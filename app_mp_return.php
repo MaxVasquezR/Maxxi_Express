@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/inc/init.php';
 mx_require_roles(['Cliente']);
-mx_require_cliente_perfil($conexion);
 require_once __DIR__ . '/inc/app_order.php';
 require_once __DIR__ . '/inc/mercadopago.php';
 

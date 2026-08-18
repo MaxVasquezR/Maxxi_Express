@@ -9,20 +9,25 @@ $password = (string) ($_POST['password'] ?? '');
 $rol = trim((string) ($_POST['rol'] ?? ''));
 
 if ($usuario === '' || $password === '' || $rol === '') {
-    header('Location: ' . mx_asset('login.php') . '?err=1');
+    header('Location: ' . mx_asset('registro_cliente.php?tab=equipo&err=1'));
+    exit;
+}
+
+if ($rol === 'Cliente') {
+    header('Location: ' . mx_asset('registro_cliente.php?tab=delivery'));
     exit;
 }
 
 $stmt = mysqli_prepare($conexion, 'SELECT id, password, local_id FROM usuarios WHERE usuario = ? AND rol = ? LIMIT 1');
 if (!$stmt) {
-    header('Location: ' . mx_asset('login.php') . '?err=1');
+    header('Location: ' . mx_asset('registro_cliente.php?tab=equipo&err=1'));
     exit;
 }
 
 mysqli_stmt_bind_param($stmt, 'ss', $usuario, $rol);
 if (!mysqli_stmt_execute($stmt)) {
     mysqli_stmt_close($stmt);
-    header('Location: ' . mx_asset('login.php') . '?err=1');
+    header('Location: ' . mx_asset('registro_cliente.php?tab=equipo&err=1'));
     exit;
 }
 
@@ -32,7 +37,7 @@ $localId = null;
 mysqli_stmt_bind_result($stmt, $id, $hash, $localId);
 if (!mysqli_stmt_fetch($stmt)) {
     mysqli_stmt_close($stmt);
-    header('Location: ' . mx_asset('login.php') . '?err=1');
+    header('Location: ' . mx_asset('registro_cliente.php?tab=equipo&err=1'));
     exit;
 }
 mysqli_stmt_close($stmt);
@@ -50,19 +55,16 @@ if (password_verify($password, $hashStr)) {
 }
 
 if ($ok) {
+    session_regenerate_id(true);
     $_SESSION['usuario'] = $usuario;
     $_SESSION['rol'] = $rol;
     $_SESSION['user_local_id'] = $localId !== null ? (int) $localId : 0;
     if ($rol === 'Cajero' && (int) $localId > 0) {
         $_SESSION['local_id'] = (int) $localId;
     }
-    if ($rol === 'Cliente') {
-        header('Location: ' . mx_asset('app.php'));
-        exit;
-    }
     header('Location: ' . mx_asset('menu.php'));
     exit;
 }
 
-header('Location: ' . mx_asset('login.php') . '?err=1');
+header('Location: ' . mx_asset('registro_cliente.php?tab=equipo&err=1'));
 exit;

@@ -12,6 +12,7 @@ $r = htmlspecialchars(mx_rol(), ENT_QUOTES, 'UTF-8');
 $pt = htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8');
 $role = mx_rol();
 $clienteLayout = !empty($mxClienteLayout);
+$clienteGuest = !empty($mxClienteGuest);
 global $conexion;
 ?>
 <!DOCTYPE html>
@@ -29,14 +30,25 @@ global $conexion;
 <?php if ($clienteLayout): ?>
 <div class="app-client-shell">
     <header class="app-client-topbar">
-        <a class="app-client-brand app-client-brand--link" href="<?php echo htmlspecialchars(mx_asset('app.php'), ENT_QUOTES, 'UTF-8'); ?>" aria-label="Inicio · delivery"><?php echo mx_brand_lockup(); ?></a>
+        <a class="app-client-brand app-client-brand--link" href="<?php echo htmlspecialchars(mx_asset('app.php'), ENT_QUOTES, 'UTF-8'); ?>" aria-label="Inicio · <?php echo htmlspecialchars(mx_brand_suffix(), ENT_QUOTES, 'UTF-8'); ?>">
+            <?php echo mx_brand_lockup_with_mascot('sm'); ?>
+        </a>
         <div class="app-client-user">
-            <nav class="app-client-nav" aria-label="Cliente">
-                <a class="app-client-nav-link<?php echo $navActive === 'app' ? ' is-active' : ''; ?>" href="<?php echo htmlspecialchars(mx_asset('app.php'), ENT_QUOTES, 'UTF-8'); ?>">Catálogo</a>
+            <nav class="app-client-nav" aria-label="Principal">
+                <a class="app-client-nav-link app-client-nav-link--menu<?php echo $navActive === 'app' ? ' is-active' : ''; ?>" href="<?php echo htmlspecialchars(mx_asset('app.php#menu'), ENT_QUOTES, 'UTF-8'); ?>">Menú</a>
+                <?php if (!$clienteGuest): ?>
                 <a class="app-client-nav-link<?php echo ($navActive ?? '') === 'historial' ? ' is-active' : ''; ?>" href="<?php echo htmlspecialchars(mx_asset('mis_pedidos.php'), ENT_QUOTES, 'UTF-8'); ?>">Historial</a>
+                <?php endif; ?>
             </nav>
-            <span class="pill-soft"><?php echo htmlspecialchars(mx_local_label($conexion), ENT_QUOTES, 'UTF-8'); ?></span>
-            <a class="btn btn-secondary" href="<?php echo htmlspecialchars(mx_asset('salir.php'), ENT_QUOTES, 'UTF-8'); ?>">Salir</a>
+            <div class="app-client-actions">
+                <?php if ($clienteGuest): ?>
+                <a class="app-client-login-link<?php echo ($navActive ?? '') === 'login' ? ' is-active' : ''; ?>" href="<?php echo htmlspecialchars(mx_asset('registro_cliente.php'), ENT_QUOTES, 'UTF-8'); ?>">Login</a>
+                <?php else: ?>
+                <span class="app-client-hola muted"><?php echo htmlspecialchars(mx_user(), ENT_QUOTES, 'UTF-8'); ?></span>
+                <a class="app-client-login-link subtle" href="<?php echo htmlspecialchars(mx_asset('salir.php'), ENT_QUOTES, 'UTF-8'); ?>">Salir</a>
+                <?php endif; ?>
+                <span class="pill-soft app-client-sede" title="Sede asignada"><?php echo htmlspecialchars(mx_local_label($conexion), ENT_QUOTES, 'UTF-8'); ?></span>
+            </div>
         </div>
     </header>
     <main class="content app-client-content">
@@ -47,8 +59,8 @@ global $conexion;
     <aside class="sidebar" id="sidebar">
         <a class="sidebar-brand-link" href="<?php echo htmlspecialchars(mx_asset('menu.php'), ENT_QUOTES, 'UTF-8'); ?>" aria-label="Ir a inicio">
             <div class="sidebar-brand">
-                <div class="brand-mark" aria-hidden="true">
-                    <span class="brand-mark-letter">M</span>
+                <div class="brand-mark brand-mark--cheetah" aria-hidden="true">
+                    <?php echo mx_brand_cheetah_svg('sm'); ?>
                 </div>
                 <div class="brand-text">
                     <span class="brand-name"><?php echo mx_brand_lockup(); ?></span>

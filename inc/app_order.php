@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/locales.php';
+require_once __DIR__ . '/operacion.php';
 
 /**
  * Valida carrito contra precios y stock en servidor.
@@ -50,7 +51,7 @@ function mx_app_validar_carrito(mysqli $db, array $cartRows, int $localId): arra
 
 /**
  * @param list<array{id:int, qty:int, price:float, name:string, sub:float}> $lines
- * @return array{ok:bool, venta_id?:int, total?:float, error?:string, eta?:int, qr_ref?:string}
+ * @return array{ok:bool, venta_id?:int, total?:float, error?:string, eta?:int, eta_texto?:string, eta_nota?:string, qr_ref?:string}
  */
 function mx_app_crear_venta(
     mysqli $db,
@@ -62,9 +63,27 @@ function mx_app_crear_venta(
     array $lines,
     string $canal = 'app'
 ): array {
-    $etaMin = mx_eta_minutos($canal === 'app' ? 'app' : 'delivery', $clienteUbicacion);
+    $op = mx_operacion_validar_delivery();
+    if (!$op['ok']) {
+        return ['ok' => false, 'error' => (string) ($op['error'] ?? 'Delivery no disponible.')];
+    }
+
+    $itemCount = 0;
+    foreach ($lines as $ln) {
+        $itemCount += (int) $ln['qty'];
+    }
+    $eta = mx_eta_entrega_segura($canal === 'app' ? 'app' : 'delivery', $clienteUbicacion, $itemCount);
+    if (!$eta['ok']) {
+        return ['ok' => false, 'error' => (string) ($eta['error'] ?? 'No se pudo calcular entrega.')];
+    }
+
+    $etaMin = (int) $eta['minutos'];
+    $etaLimiteSql = (string) ($eta['limite_sql'] ?? '');
+    $etaTexto = (string) ($eta['texto'] ?? '');
+    $etaNota = (string) ($eta['nota'] ?? '');
+
     $qrRef = str_starts_with($medioPago, 'qr_') ? mx_generar_ref_qr($medioPago) : ($medioPago === 'mercadopago' ? 'MP-' . strtoupper(bin2hex(random_bytes(4))) : '');
-    $estadoPago = $medioPago === 'mercadopago' ? 'pagado' : 'pagado';
+    $estadoPago = 'pagado';
     $estadoPedido = 'nuevo';
     $totalRounded = 0.0;
     foreach ($lines as $ln) {
@@ -75,8 +94,8 @@ function mx_app_crear_venta(
     mysqli_begin_transaction($db);
     $stmt = mysqli_prepare(
         $db,
-        'INSERT INTO ventas (total, usuario, canal, local_id, medio_pago, qr_referencia, eta_minutos, cliente_ref, cliente_ubicacion, estado_pago, estado_pedido)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+        'INSERT INTO ventas (total, usuario, canal, local_id, medio_pago, qr_referencia, eta_minutos, eta_limite_at, cliente_ref, cliente_ubicacion, estado_pago, estado_pedido)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
     );
     if (!$stmt) {
         mysqli_rollback($db);
@@ -85,7 +104,7 @@ function mx_app_crear_venta(
     }
     mysqli_stmt_bind_param(
         $stmt,
-        'dssississss',
+        'dssississsss',
         $totalRounded,
         $usuario,
         $canal,
@@ -93,6 +112,7 @@ function mx_app_crear_venta(
         $medioPago,
         $qrRef,
         $etaMin,
+        $etaLimiteSql,
         $clienteRef,
         $clienteUbicacion,
         $estadoPago,
@@ -152,5 +172,13 @@ function mx_app_crear_venta(
     }
     mysqli_commit($db);
 
-    return ['ok' => true, 'venta_id' => $ventaId, 'total' => $totalRounded, 'eta' => $etaMin, 'qr_ref' => $qrRef];
+    return [
+        'ok' => true,
+        'venta_id' => $ventaId,
+        'total' => $totalRounded,
+        'eta' => $etaMin,
+        'eta_texto' => $etaTexto,
+        'eta_nota' => $etaNota,
+        'qr_ref' => $qrRef,
+    ];
 }

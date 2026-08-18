@@ -40,8 +40,24 @@ $avgTicket = ((int) ($today['n'] ?? 0)) > 0
     ? (float) $today['total'] / (int) $today['n']
     : 0.0;
 
+$tiendaAbierta = mx_operacion_tienda_disponible();
+
 require __DIR__ . '/inc/header.php';
 ?>
+
+<?php if (!$tiendaAbierta): ?>
+    <div class="login-alert" role="alert" style="margin-bottom:1rem;">
+        <?php echo htmlspecialchars(mx_operacion_mensaje_cerrado('tienda'), ENT_QUOTES, 'UTF-8'); ?>
+        <span class="muted" style="display:block;margin-top:0.35rem;font-size:0.85rem;">
+            Horario tiendas <?php echo htmlspecialchars(mx_operacion_horario_tienda_texto(), ENT_QUOTES, 'UTF-8'); ?> · Miércoles sin atención.
+            El POS en <a href="<?php echo htmlspecialchars(mx_asset('ventas.php'), ENT_QUOTES, 'UTF-8'); ?>">ventas</a> no registra cobros fuera de turno.
+        </span>
+    </div>
+<?php else: ?>
+    <p class="muted" style="margin:0 0 1rem;font-size:0.85rem;">
+        Tiendas abiertas <?php echo htmlspecialchars(mx_operacion_horario_tienda_texto(), ENT_QUOTES, 'UTF-8'); ?> (Lima) · Delivery <?php echo htmlspecialchars(mx_operacion_horario_delivery_texto(), ENT_QUOTES, 'UTF-8'); ?>.
+    </p>
+<?php endif; ?>
 
 <div class="grid-kpi">
     <div class="kpi-card">
@@ -66,7 +82,7 @@ require __DIR__ . '/inc/header.php';
     <?php if (count($byCanal) === 0): ?>
         <p class="muted">Sin movimientos hoy aún. Registra ventas desde el POS.</p>
     <?php else: ?>
-        <div class="tabla-wrap">
+        <div class="tabla-wrap tabla-wrap--hint">
             <table class="tabla">
                 <thead>
                     <tr><th>Canal</th><th>Tickets</th><th>Total</th></tr>
@@ -87,7 +103,7 @@ require __DIR__ . '/inc/header.php';
     <?php if (count($byPago) === 0): ?>
         <p class="muted">Sin cobros registrados hoy en esta sede.</p>
     <?php else: ?>
-        <div class="tabla-wrap">
+        <div class="tabla-wrap tabla-wrap--hint">
             <table class="tabla">
                 <thead>
                     <tr><th>Medio</th><th>Tickets</th><th>Total</th></tr>

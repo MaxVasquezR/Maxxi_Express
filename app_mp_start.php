@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/inc/init.php';
 mx_require_roles(['Cliente']);
-mx_require_cliente_perfil($conexion);
 require_once __DIR__ . '/inc/app_order.php';
 require_once __DIR__ . '/inc/mercadopago.php';
 
@@ -16,6 +15,12 @@ if ($token === null) {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['mp_checkout'])) {
     header('Location: ' . mx_asset('app.php'));
+    exit;
+}
+
+$opDelivery = mx_operacion_validar_delivery();
+if (!$opDelivery['ok']) {
+    header('Location: ' . mx_asset('app.php') . '?err=' . rawurlencode((string) ($opDelivery['error'] ?? 'Delivery cerrado.')));
     exit;
 }
 
@@ -58,7 +63,7 @@ foreach ($lines as $ln) {
 }
 
 $ref = bin2hex(random_bytes(16));
-$base = mx_asset('app_mp_return.php');
+$base = mx_absolute_asset('app_mp_return.php');
 $backOk = $base . '?ref=' . rawurlencode($ref);
 $backFail = $backOk . '&st=failure';
 $backPen = $backOk . '&st=pending';

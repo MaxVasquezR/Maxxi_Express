@@ -2,6 +2,30 @@
 
 declare(strict_types=1);
 
+function mx_bootstrap_ensure_user(
+    mysqli $db,
+    string $usuario,
+    string $passwordPlain,
+    string $rol,
+    ?int $localId = null,
+    string $telefono = ''
+): void {
+    $escU = mysqli_real_escape_string($db, $usuario);
+    $chk = mysqli_query($db, "SELECT id FROM usuarios WHERE usuario='{$escU}' LIMIT 1");
+    if ($chk && mysqli_num_rows($chk) > 0) {
+        return;
+    }
+
+    $hash = password_hash($passwordPlain, PASSWORD_DEFAULT);
+    $pe = mysqli_real_escape_string($db, $hash);
+    $rolEsc = mysqli_real_escape_string($db, $rol);
+    $telEsc = mysqli_real_escape_string($db, $telefono);
+    $lidSql = $localId === null ? 'NULL' : (string) (int) $localId;
+    mysqli_query($db, "INSERT INTO usuarios (usuario, password, rol, local_id, telefono) VALUES (
+        '{$escU}', '{$pe}', '{$rolEsc}', {$lidSql}, '{$telEsc}'
+    )");
+}
+
 function mx_db_add_column_if_missing(mysqli $db, string $table, string $column, string $definition): void
 {
     $tableEsc = mysqli_real_escape_string($db, $table);
@@ -101,6 +125,7 @@ function mx_bootstrap(mysqli $db): void
     mx_db_add_column_if_missing($db, 'ventas', 'medio_pago', "VARCHAR(30) NOT NULL DEFAULT 'efectivo'");
     mx_db_add_column_if_missing($db, 'ventas', 'qr_referencia', "VARCHAR(64) NOT NULL DEFAULT ''");
     mx_db_add_column_if_missing($db, 'ventas', 'eta_minutos', 'INT NOT NULL DEFAULT 0');
+    mx_db_add_column_if_missing($db, 'ventas', 'eta_limite_at', 'DATETIME NULL');
     mx_db_add_column_if_missing($db, 'ventas', 'cliente_ref', "VARCHAR(120) NOT NULL DEFAULT ''");
     mx_db_add_column_if_missing($db, 'ventas', 'cliente_ubicacion', "VARCHAR(255) NOT NULL DEFAULT ''");
     mx_db_add_column_if_missing($db, 'ventas', 'estado_pago', "VARCHAR(20) NOT NULL DEFAULT 'confirmado'");
@@ -133,64 +158,22 @@ function mx_bootstrap(mysqli $db): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    $r = mysqli_query($db, "SELECT COUNT(*) AS c FROM usuarios");
-    $row = $r ? mysqli_fetch_assoc($r) : ['c' => 1];
-    if ((int) ($row['c'] ?? 0) === 0) {
-        $p = password_hash('admin123', PASSWORD_DEFAULT);
-        $pe = mysqli_real_escape_string($db, $p);
-        mysqli_query($db, "INSERT INTO usuarios (usuario, password, rol) VALUES ('admin', '{$pe}', 'Administrador')");
-    }
+    mysqli_query($db, "DELETE FROM usuarios WHERE usuario IN ('cajero1','cliente1') OR rol = 'Vendedor'");
 
-    $chk = mysqli_query($db, "SELECT id FROM usuarios WHERE usuario='cajero1' LIMIT 1");
-    if ($chk && mysqli_num_rows($chk) === 0) {
-        $p2 = password_hash('caja123', PASSWORD_DEFAULT);
-        mysqli_query($db, "INSERT INTO usuarios (usuario, password, rol) VALUES ('cajero1', '" . mysqli_real_escape_string($db, $p2) . "', 'Cajero')");
-    }
-
-    mysqli_query($db, "DELETE FROM usuarios WHERE rol = 'Vendedor'");
+    $adminPass = mx_env('MX_ADMIN_PASSWORD', 'admin123') ?? 'admin123';
+    $cajaPass = mx_env('MX_CAJA_PASSWORD', 'caja123') ?? 'caja123';
+    mx_bootstrap_ensure_user($db, 'admin', $adminPass, 'Administrador', null, '');
 
     $cajeros = [
-        ['cajero_smp', 'caja123', 1],
-        ['cajero_comas', 'caja123', 2],
-        ['cajero_carabayllo', 'caja123', 3],
+        ['cajero_smp', 1],
+        ['cajero_comas', 2],
+        ['cajero_carabayllo', 3],
     ];
     foreach ($cajeros as $c) {
-        $chkC = mysqli_query($db, "SELECT id FROM usuarios WHERE usuario='" . mysqli_real_escape_string($db, $c[0]) . "' LIMIT 1");
-        $hash = password_hash($c[1], PASSWORD_DEFAULT);
-        $peC = mysqli_real_escape_string($db, $hash);
-        if ($chkC && mysqli_num_rows($chkC) === 0) {
-            mysqli_query($db, "INSERT INTO usuarios (usuario, password, rol, local_id) VALUES (
-                '" . mysqli_real_escape_string($db, $c[0]) . "',
-                '{$peC}',
-                'Cajero',
-                " . (int) $c[2] . '
-            )');
-        } else {
-            mysqli_query($db, "UPDATE usuarios SET rol='Cajero', local_id=" . (int) $c[2] . " WHERE usuario='" . mysqli_real_escape_string($db, $c[0]) . "'");
-        }
+        mx_bootstrap_ensure_user($db, $c[0], $cajaPass, 'Cajero', (int) $c[1], '');
     }
 
-    $chkLegacy = mysqli_query($db, "SELECT id FROM usuarios WHERE usuario='cajero1' LIMIT 1");
-    if ($chkLegacy && mysqli_num_rows($chkLegacy) > 0) {
-        mysqli_query($db, "UPDATE usuarios SET local_id=1 WHERE usuario='cajero1' AND rol='Cajero'");
-    }
-
-    $chkCli = mysqli_query($db, "SELECT id FROM usuarios WHERE usuario='cliente1' LIMIT 1");
-    if ($chkCli && mysqli_num_rows($chkCli) === 0) {
-        $pCli = password_hash('app123', PASSWORD_DEFAULT);
-        mysqli_query($db, "INSERT INTO usuarios (usuario, password, rol, local_id, email, telefono, dni, whatsapp_promos) VALUES (
-            'cliente1',
-            '" . mysqli_real_escape_string($db, $pCli) . "',
-            'Cliente',
-            NULL,
-            'demo@maxxi.local',
-            '51900000000',
-            '00000001',
-            0
-        )");
-    } else {
-        mysqli_query($db, "UPDATE usuarios SET email='demo@maxxi.local', telefono='51900000000', dni='00000001' WHERE usuario='cliente1' AND rol='Cliente' AND (email='' OR telefono='' OR dni='')");
-    }
+    mx_bootstrap_ensure_user($db, 'María Demo', '987654321', 'Cliente', null, '987654321');
 
     $legacy = mysqli_query($db, "SELECT id, password FROM usuarios WHERE usuario='admin' LIMIT 1");
     if ($legacy && ($u = mysqli_fetch_assoc($legacy))) {
@@ -219,46 +202,8 @@ function mx_bootstrap(mysqli $db): void
         }
     }
 
-    $pc = mysqli_query($db, "SELECT COUNT(*) AS c FROM productos");
-    $prow = $pc ? mysqli_fetch_assoc($pc) : ['c' => 0];
-    if ((int) ($prow['c'] ?? 0) === 0) {
-        $items = [
-            ['Whisky premium 750ml', 189.90, 'Licores', 24, 0, ''],
-            ['Ron añejo 1L', 95.00, 'Licores', 40, 0, ''],
-            ['Vodka importado 700ml', 72.50, 'Licores', 18, 0, ''],
-            ['Cerveza artesanal six', 14.90, 'Bebidas', 120, 0, ''],
-            ['Hielo bolsa 2kg', 3.20, 'Bebidas', 150, 0, ''],
-            ['Snack mix nocturno', 6.50, 'Snacks', 80, 0, ''],
-            ['Vino tinto reserva', 48.00, 'Licores', 30, 0, ''],
-            ['Combo Viernes Express', 129.90, 'Combos', 0, 1, 'Ron 1L + hielo 2kg + snack mix. Listo para el pregame.'],
-            ['Combo Noche Licorera', 219.90, 'Combos', 0, 1, 'Whisky 750ml + vodka 700ml + cerveza six. Para picos de fin de semana.'],
-            ['Combo Rider Delivery', 89.90, 'Combos', 0, 1, 'Cerveza six + snacks + hielo. Empaque rápido para app y rider.'],
-        ];
-        foreach ($items as $it) {
-            $n = mysqli_real_escape_string($db, $it[0]);
-            $det = mysqli_real_escape_string($db, $it[5]);
-            mysqli_query($db, "INSERT INTO productos (nombre, precio, categoria, stock, es_combo, combo_detalle) VALUES (
-                '{$n}', {$it[1]}, '" . mysqli_real_escape_string($db, $it[2]) . "', {$it[3]}, {$it[4]}, '{$det}'
-            )");
-        }
-    } else {
-        $comboChk = mysqli_query($db, 'SELECT COUNT(*) AS c FROM productos WHERE es_combo = 1');
-        $comboRow = $comboChk ? mysqli_fetch_assoc($comboChk) : ['c' => 0];
-        if ((int) ($comboRow['c'] ?? 0) === 0) {
-            $combos = [
-                ['Combo Viernes Express', 129.90, 'Ron 1L + hielo 2kg + snack mix. Listo para el pregame.'],
-                ['Combo Noche Licorera', 219.90, 'Whisky 750ml + vodka 700ml + cerveza six. Para picos de fin de semana.'],
-                ['Combo Rider Delivery', 89.90, 'Cerveza six + snacks + hielo. Empaque rápido para app y rider.'],
-            ];
-            foreach ($combos as $c) {
-                $n = mysqli_real_escape_string($db, $c[0]);
-                $det = mysqli_real_escape_string($db, $c[2]);
-                mysqli_query($db, "INSERT INTO productos (nombre, precio, categoria, stock, es_combo, combo_detalle) VALUES (
-                    '{$n}', {$c[1]}, 'Combos', 0, 1, '{$det}'
-                )");
-            }
-        }
-    }
+    require_once __DIR__ . '/catalogo_seed.php';
+    mx_catalog_sync_products($db);
 
     $sl = mysqli_query($db, 'SELECT COUNT(*) AS c FROM stock_local');
     $slrow = $sl ? mysqli_fetch_assoc($sl) : ['c' => 0];
@@ -286,87 +231,26 @@ function mx_bootstrap(mysqli $db): void
         }
     }
 
-    $cc = mysqli_query($db, "SELECT COUNT(*) AS c FROM clientes");
-    $crow = $cc ? mysqli_fetch_assoc($cc) : ['c' => 0];
-    if ((int) ($crow['c'] ?? 0) === 0) {
-        $rows = [
-            ['María López', '5551020304', 'maria@mail.com', 'VIP', 'Comas', 'Av. Universitaria cdra. 18'],
-            ['Corp. Delivery SA', '5559988776', 'ops@corp.com', 'B2B', 'San Martín de Porres', 'Zona industrial SMP'],
-            ['Juan Pérez', '5554455667', 'juan@mail.com', 'Retail', 'Carabayllo', 'Panamericana Norte km 22'],
-        ];
-        foreach ($rows as $c) {
-            mysqli_query($db, "INSERT INTO clientes (nombre, telefono, email, segmento, distrito, direccion_ref) VALUES (
-                '" . mysqli_real_escape_string($db, $c[0]) . "',
-                '" . mysqli_real_escape_string($db, $c[1]) . "',
-                '" . mysqli_real_escape_string($db, $c[2]) . "',
-                '" . mysqli_real_escape_string($db, $c[3]) . "',
-                '" . mysqli_real_escape_string($db, $c[4]) . "',
-                '" . mysqli_real_escape_string($db, $c[5]) . "'
-            )");
-        }
-    }
-
-    $vc = mysqli_query($db, "SELECT COUNT(*) AS c FROM ventas");
-    $vrow = $vc ? mysqli_fetch_assoc($vc) : ['c' => 0];
-    if ((int) ($vrow['c'] ?? 0) === 0) {
-        for ($d = 0; $d < 14; $d++) {
-            $canal = ['mostrador', 'delivery', 'app'][$d % 3];
-            $total = 180 + ($d * 37) % 420 + ($d % 5) * 12;
-            $u = $d % 4 === 0 ? 'cajero1' : 'admin';
-            $localId = ($d % 3) + 1;
-            $medio = ['efectivo', 'qr_yape', 'qr_plin'][$d % 3];
-            $eta = $canal === 'mostrador' ? 0 : 24 + ($d % 4) * 3;
-            mysqli_query($db, "INSERT INTO ventas (created_at, total, usuario, canal, local_id, medio_pago, eta_minutos, estado_pago) VALUES (
-                DATE_SUB(NOW(), INTERVAL {$d} DAY) + INTERVAL ({$d}*3) MINUTE,
-                {$total},
-                '" . mysqli_real_escape_string($db, $u) . "',
-                '" . mysqli_real_escape_string($db, $canal) . "',
-                {$localId},
-                '" . mysqli_real_escape_string($db, $medio) . "',
-                {$eta},
-                'confirmado'
-            )");
-            $vid = (int) mysqli_insert_id($db);
-            if ($vid > 0) {
-                $sub = round($total * 0.55, 2);
-                $sub2 = round($total - $sub, 2);
-                mysqli_query($db, "INSERT INTO ventas_linea (venta_id, producto_id, nombre, cantidad, precio_unit, subtotal) VALUES
-                    ({$vid}, NULL, 'Mix licores & snacks', 1, {$sub}, {$sub}),
-                    ({$vid}, NULL, 'Delivery / servicio', 1, {$sub2}, {$sub2})
-                ");
+    if ((mx_env('MX_SEED_DEMO_DATA', '0') ?? '0') === '1') {
+        $cc = mysqli_query($db, "SELECT COUNT(*) AS c FROM clientes");
+        $crow = $cc ? mysqli_fetch_assoc($cc) : ['c' => 0];
+        if ((int) ($crow['c'] ?? 0) === 0) {
+            $rows = [
+                ['María López', '5551020304', 'maria@mail.com', 'VIP', 'Comas', 'Av. Universitaria cdra. 18'],
+                ['Corp. Delivery SA', '5559988776', 'ops@corp.com', 'B2B', 'San Martín de Porres', 'Zona industrial SMP'],
+                ['Juan Pérez', '5554455667', 'juan@mail.com', 'Retail', 'Carabayllo', 'Panamericana Norte km 22'],
+            ];
+            foreach ($rows as $c) {
+                mysqli_query($db, "INSERT INTO clientes (nombre, telefono, email, segmento, distrito, direccion_ref) VALUES (
+                    '" . mysqli_real_escape_string($db, $c[0]) . "',
+                    '" . mysqli_real_escape_string($db, $c[1]) . "',
+                    '" . mysqli_real_escape_string($db, $c[2]) . "',
+                    '" . mysqli_real_escape_string($db, $c[3]) . "',
+                    '" . mysqli_real_escape_string($db, $c[4]) . "',
+                    '" . mysqli_real_escape_string($db, $c[5]) . "'
+                )");
             }
         }
     }
 
-    $catalogMeta = [
-        'Whisky premium 750ml' => ['7750010001', 'whisky'],
-        'Ron añejo 1L' => ['7750010002', 'ron'],
-        'Vodka importado 700ml' => ['7750010003', 'vodka'],
-        'Cerveza artesanal six' => ['7750010004', 'cerveza'],
-        'Hielo bolsa 2kg' => ['7750010005', 'hielo'],
-        'Snack mix nocturno' => ['7750010006', 'snack'],
-        'Vino tinto reserva' => ['7750010007', 'vino'],
-        'Combo Viernes Express' => ['7750020001', 'combo-viernes'],
-        'Combo Noche Licorera' => ['7750020002', 'combo-noche'],
-        'Combo Rider Delivery' => ['7750020003', 'combo-rider'],
-    ];
-    $catRes = mysqli_query($db, 'SELECT id, nombre, codigo_barras, imagen_key FROM productos');
-    if ($catRes) {
-        while ($row = mysqli_fetch_assoc($catRes)) {
-            $nombre = (string) $row['nombre'];
-            if (!isset($catalogMeta[$nombre])) {
-                continue;
-            }
-            $meta = $catalogMeta[$nombre];
-            $id = (int) $row['id'];
-            $bc = mysqli_real_escape_string($db, $meta[0]);
-            $ik = mysqli_real_escape_string($db, $meta[1]);
-            if (($row['codigo_barras'] ?? '') === '') {
-                mysqli_query($db, "UPDATE productos SET codigo_barras='{$bc}' WHERE id={$id}");
-            }
-            if (($row['imagen_key'] ?? 'sku') === 'sku') {
-                mysqli_query($db, "UPDATE productos SET imagen_key='{$ik}' WHERE id={$id}");
-            }
-        }
-    }
 }

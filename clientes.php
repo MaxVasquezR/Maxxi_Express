@@ -53,7 +53,7 @@ require __DIR__ . '/inc/header.php';
     <h2 style="margin:0;">Directorio</h2>
     <span class="muted">Segmentación lista para campañas digitales</span>
 </div>
-<div class="tabla-wrap">
+<div class="tabla-wrap tabla-wrap--hint">
     <table class="tabla">
         <thead>
             <tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Email</th><th>Segmento</th><th>Alta</th></tr>

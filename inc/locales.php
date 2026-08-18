@@ -37,7 +37,8 @@ function mx_local_init(mysqli $db): void
         return;
     }
 
-    if (($_SESSION['rol'] ?? '') === 'Cliente' && isset($_GET['geo_lat'], $_GET['geo_lng'])) {
+    $rolSesion = (string) ($_SESSION['rol'] ?? '');
+    if (($rolSesion === '' || $rolSesion === 'Cliente') && isset($_GET['geo_lat'], $_GET['geo_lng'])) {
         $la = (float) $_GET['geo_lat'];
         $lo = (float) $_GET['geo_lng'];
         if ($la >= -90.0 && $la <= 90.0 && $lo >= -180.0 && $lo <= 180.0 && (abs($la) > 1e-7 || abs($lo) > 1e-7)) {
@@ -318,45 +319,128 @@ function mx_stock_producto(mysqli $db, int $productoId, ?int $localId = null): i
 
 function mx_eta_minutos(string $canal, string $ubicacion): int
 {
+    $eta = mx_eta_entrega_segura($canal, $ubicacion, 0);
+
+    return (int) ($eta['minutos'] ?? 0);
+}
+
+/**
+ * ETA conservador (techo): puede llegar antes, nunca después del límite mostrado.
+ *
+ * @param list<array{qty?: int}>|null $cartLines
+ * @return array{
+ *   ok: bool,
+ *   minutos?: int,
+ *   limite?: DateTimeImmutable,
+ *   limite_sql?: string,
+ *   texto?: string,
+ *   nota?: string,
+ *   error?: string
+ * }
+ */
+function mx_eta_entrega_segura(string $canal, string $ubicacion, int $itemCount = 0, ?array $cartLines = null): array
+{
+    require_once __DIR__ . '/operacion.php';
+
+    $now = mx_operacion_now();
+    if (!mx_operacion_delivery_disponible($now)) {
+        return ['ok' => false, 'error' => mx_operacion_mensaje_cerrado('delivery')];
+    }
+
+    if ($cartLines !== null) {
+        $itemCount = 0;
+        foreach ($cartLines as $row) {
+            $itemCount += max(1, (int) ($row['qty'] ?? 1));
+        }
+    }
+
     $base = match ($canal) {
-        'app' => 22,
-        'delivery' => 28,
+        'app' => 32,
+        'delivery' => 35,
         default => 0,
     };
     if ($base === 0) {
-        return 0;
+        return ['ok' => true, 'minutos' => 0, 'texto' => '', 'nota' => ''];
     }
 
     $u = mb_strtolower($ubicacion, 'UTF-8');
+    $minutos = $base;
     if ($u === '') {
-        return $base + 8;
-    }
-    if (str_contains($u, 'comas')) {
-        return $base + 4;
-    }
-    if (str_contains($u, 'carabayllo')) {
-        return $base + 7;
-    }
-    if (str_contains($u, 'san martin') || str_contains($u, 'san martín')) {
-        return $base + 2;
+        $minutos += 10;
+    } elseif (str_contains($u, 'comas')) {
+        $minutos += 6;
+    } elseif (str_contains($u, 'carabayllo')) {
+        $minutos += 9;
+    } elseif (str_contains($u, 'san martin') || str_contains($u, 'san martín')) {
+        $minutos += 4;
+    } else {
+        $minutos += 8;
     }
 
-    return $base + 6;
+    $minutos += (int) (floor(max(0, $itemCount - 1) / 3) * 2);
+
+    $hora = (int) $now->format('G');
+    if ($hora >= 20) {
+        $minutos += 8;
+    } elseif ($hora >= 18) {
+        $minutos += 4;
+    }
+
+    $cierre = $now->setTime(MX_DELIVERY_HORA_FIN, 0, 0);
+    $limite = $now->modify('+' . $minutos . ' minutes');
+    if ($limite > $cierre) {
+        $diff = (int) floor(($cierre->getTimestamp() - $now->getTimestamp()) / 60);
+        if ($diff < 25) {
+            return [
+                'ok' => false,
+                'error' => 'Pedido muy tarde para hoy. Intenta antes de las ' . sprintf('%02d:00', MX_DELIVERY_HORA_FIN) . ' o en el próximo horario de delivery.',
+            ];
+        }
+        $limite = $cierre;
+        $minutos = $diff;
+    }
+
+    $limiteFmt = $limite->format('H:i');
+    $texto = 'Entrega antes de ' . $limiteFmt . ' (máx. ' . $minutos . ' min)';
+    $nota = 'Puede llegar antes; este es el tiempo máximo comprometido.';
+
+    return [
+        'ok' => true,
+        'minutos' => $minutos,
+        'limite' => $limite,
+        'limite_sql' => $limite->format('Y-m-d H:i:s'),
+        'texto' => $texto,
+        'nota' => $nota,
+    ];
 }
 
 function mx_prod_icon(string $imagenKey): string
 {
+    if (str_contains($imagenKey, 'cerveza') || str_contains($imagenKey, 'cusquena') || str_contains($imagenKey, 'pilsen') || str_contains($imagenKey, 'cristal') || str_contains($imagenKey, 'corona') || str_contains($imagenKey, 'heineken') || str_contains($imagenKey, 'sixpack') || str_contains($imagenKey, 'balde')) {
+        return '🍺';
+    }
+    if (str_contains($imagenKey, 'vape')) {
+        return '💨';
+    }
+    if (str_contains($imagenKey, 'marlboro') || str_contains($imagenKey, 'lucky') || str_contains($imagenKey, 'pall')) {
+        return '🚬';
+    }
+    if (str_contains($imagenKey, 'red-bull') || str_contains($imagenKey, 'monster') || str_contains($imagenKey, 'speed')) {
+        return '⚡';
+    }
+    if (str_contains($imagenKey, 'combo')) {
+        return '🐆';
+    }
+
     return match ($imagenKey) {
-        'whisky' => '🥃',
-        'ron' => '🍾',
-        'vodka' => '🍸',
-        'cerveza' => '🍺',
-        'hielo' => '🧊',
-        'snack' => '🍿',
-        'vino' => '🍷',
-        'combo-viernes' => '⚡',
-        'combo-noche' => '🌙',
-        'combo-rider' => '🛵',
+        'whisky', 'whisky-jw-red', 'whisky-old-parr' => '🥃',
+        'ron', 'ron-cartavio', 'ron-flor-cana' => '🍾',
+        'vodka', 'vodka-absolut' => '🍸',
+        'pisco-queirolo', 'pisco-porton' => '🥂',
+        'fernet', 'jagermeister', 'gin-tanqueray', 'tequila-cuervo' => '🍶',
+        'vino', 'vino-casillero' => '🍷',
+        'hielo', 'ginger-ale', 'agua-san-luis' => '🧊',
+        'lays', 'doritos', 'mani', 'toblerone', 'snack' => '🍿',
         default => '📦',
     };
 }

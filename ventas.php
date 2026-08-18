@@ -9,6 +9,8 @@ $pageTitle = 'POS';
 $navActive = 'ventas';
 $localId = mx_local_id();
 $localLabel = mx_local_label($conexion);
+$tiendaAbierta = mx_operacion_tienda_disponible();
+$mensajeTiendaCerrada = $tiendaAbierta ? '' : mx_operacion_mensaje_cerrado('tienda');
 
 $ok = false;
 $error = '';
@@ -29,6 +31,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['pedido_accion'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['checkout'])) {
+    if (!mx_operacion_tienda_disponible()) {
+        $error = mx_operacion_mensaje_cerrado('tienda');
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['checkout']) && $error === '') {
     $canal = (string) ($_POST['canal'] ?? 'mostrador');
     if (!in_array($canal, ['mostrador', 'delivery', 'app'], true)) {
         $canal = 'mostrador';
@@ -70,15 +78,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['checkout'])) {
                 }
             }
             if ($error === '') {
-                $etaMin = mx_eta_minutos($canal, $clienteUbicacion);
+                $etaLimiteSql = null;
+                $etaMin = 0;
+                if ($canal === 'mostrador') {
+                    $etaMin = 0;
+                } else {
+                    $itemCount = 0;
+                    foreach ($lines as $ln) {
+                        $itemCount += (int) $ln['qty'];
+                    }
+                    $etaData = mx_eta_entrega_segura($canal, $clienteUbicacion, $itemCount);
+                    if (!$etaData['ok']) {
+                        $error = (string) ($etaData['error'] ?? 'No se pudo calcular entrega.');
+                    } else {
+                        $etaMin = (int) $etaData['minutos'];
+                        $etaLimiteSql = (string) ($etaData['limite_sql'] ?? '');
+                    }
+                }
+                if ($error === '') {
                 $qrRef = str_starts_with($medioPago, 'qr_') ? mx_generar_ref_qr($medioPago) : '';
                 $estadoPago = 'confirmado';
                 $estadoPedido = $canal === 'mostrador' ? 'entregado' : 'en_camino';
                 mysqli_begin_transaction($conexion);
                 $stmt = mysqli_prepare(
                     $conexion,
-                    'INSERT INTO ventas (total, usuario, canal, local_id, medio_pago, qr_referencia, eta_minutos, cliente_ref, cliente_ubicacion, estado_pago, estado_pedido)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+                    'INSERT INTO ventas (total, usuario, canal, local_id, medio_pago, qr_referencia, eta_minutos, eta_limite_at, cliente_ref, cliente_ubicacion, estado_pago, estado_pedido)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
                 );
                 if (!$stmt) {
                     mysqli_rollback($conexion);
@@ -88,7 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['checkout'])) {
                     $escUser = mx_user();
                     mysqli_stmt_bind_param(
                         $stmt,
-                        'dssississss',
+                        'dssississsss',
                         $totalRounded,
                         $escUser,
                         $canal,
@@ -96,6 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['checkout'])) {
                         $medioPago,
                         $qrRef,
                         $etaMin,
+                        $etaLimiteSql,
                         $clienteRef,
                         $clienteUbicacion,
                         $estadoPago,
@@ -157,6 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['checkout'])) {
                             $lineasOk = $lines;
                         }
                     }
+                }
                 }
             }
         }
@@ -252,6 +279,15 @@ require __DIR__ . '/inc/header.php';
     </div>
 <?php endif; ?>
 
+<?php if (!$tiendaAbierta): ?>
+    <div class="login-alert" role="alert" style="margin-bottom:1rem;">
+        <?php echo htmlspecialchars($mensajeTiendaCerrada, ENT_QUOTES, 'UTF-8'); ?>
+        <span class="muted" style="display:block;margin-top:0.35rem;font-size:0.85rem;">
+            Tiendas <?php echo htmlspecialchars(mx_operacion_horario_tienda_texto(), ENT_QUOTES, 'UTF-8'); ?> · Miércoles sin atención (Lima).
+        </span>
+    </div>
+<?php endif; ?>
+
 <div class="pos-scan-bar">
     <label for="scan-input" class="scan-label">Lector de barras</label>
     <input type="text" id="scan-input" class="scan-input" placeholder="Pasa el producto por el lector" autocomplete="off" autofocus>
@@ -296,7 +332,7 @@ require __DIR__ . '/inc/header.php';
                      data-name="<?php echo htmlspecialchars($c['nombre'], ENT_QUOTES, 'UTF-8'); ?>"
                      data-price="<?php echo htmlspecialchars((string) $c['precio'], ENT_QUOTES, 'UTF-8'); ?>"
                      data-barcode="<?php echo htmlspecialchars((string) $c['codigo_barras'], ENT_QUOTES, 'UTF-8'); ?>">
-                    <div class="prod-visual prod-<?php echo htmlspecialchars((string) $c['imagen_key'], ENT_QUOTES, 'UTF-8'); ?>"></div>
+                    <?php echo mx_catalog_product_visual_html((string) $c['imagen_key'], 'lg'); ?>
                     <h3 class="combo-title"><?php echo htmlspecialchars($c['nombre'], ENT_QUOTES, 'UTF-8'); ?></h3>
                     <p class="combo-detail"><?php echo htmlspecialchars((string) $c['combo_detalle'], ENT_QUOTES, 'UTF-8'); ?></p>
                     <span class="price"><?php echo htmlspecialchars(mx_format_soles((float) $c['precio']), ENT_QUOTES, 'UTF-8'); ?></span>
@@ -312,7 +348,7 @@ require __DIR__ . '/inc/header.php';
                      data-name="<?php echo htmlspecialchars($p['nombre'], ENT_QUOTES, 'UTF-8'); ?>"
                      data-price="<?php echo htmlspecialchars((string) $p['precio'], ENT_QUOTES, 'UTF-8'); ?>"
                      data-barcode="<?php echo htmlspecialchars((string) $p['codigo_barras'], ENT_QUOTES, 'UTF-8'); ?>">
-                    <div class="prod-visual prod-<?php echo htmlspecialchars((string) $p['imagen_key'], ENT_QUOTES, 'UTF-8'); ?>"></div>
+                    <?php echo mx_catalog_product_visual_html((string) $p['imagen_key'], 'sm'); ?>
                     <span class="name"><?php echo htmlspecialchars($p['nombre'], ENT_QUOTES, 'UTF-8'); ?></span>
                     <span class="price"><?php echo htmlspecialchars(mx_format_soles((float) $p['precio']), ENT_QUOTES, 'UTF-8'); ?></span>
                     <button type="button" class="btn btn-secondary js-add">+</button>
@@ -340,15 +376,17 @@ require __DIR__ . '/inc/header.php';
             <input type="text" name="cliente_ubicacion" id="cliente_ubicacion" placeholder="Ubicación delivery">
             <input type="hidden" name="cart_json" id="cart_json" value="[]">
             <input type="hidden" name="checkout" value="1">
-            <button type="submit" class="btn btn-primary btn-xl">Cobrar</button>
+            <button type="submit" class="btn btn-primary btn-xl" id="pos-cobrar"<?php echo $tiendaAbierta ? '' : ' disabled'; ?>>Cobrar</button>
         </form>
     </div>
 </div>
 
 <script>
 (function(){
+  var TIENDA_ABIERTA = <?php echo $tiendaAbierta ? 'true' : 'false'; ?>;
   var cart = [];
   var scanMap = <?php echo json_encode($scanMap, JSON_UNESCAPED_UNICODE); ?>;
+  var posForm = document.getElementById('pos-form');
   var linesEl = document.getElementById('cart-lines');
   var totalEl = document.getElementById('cart-total');
   var hidden = document.getElementById('cart_json');
@@ -400,6 +438,17 @@ require __DIR__ . '/inc/header.php';
     }
   });
   document.addEventListener('click', function(){ scanInput.focus(); });
+  if (posForm) {
+    posForm.addEventListener('submit', function(e){
+      if (!TIENDA_ABIERTA) {
+        e.preventDefault();
+        alert('Tienda cerrada. Horario 9:00–23:00. Miércoles sin atención.');
+      } else if (cart.length === 0) {
+        e.preventDefault();
+        alert('Agrega productos al ticket.');
+      }
+    });
+  }
   render();
   scanInput.focus();
 })();

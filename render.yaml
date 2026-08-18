@@ -1,18 +1,26 @@
 services:
   - type: web
-    name: maxxi-express-demo
+    name: maxxi-express
     runtime: docker
-    plan: free
+    plan: starter
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /login.php
+    healthCheckPath: /salud.php
     envVars:
       - key: START_EMBEDDED_DB
         value: "1"
+      - key: APP_ENV
+        value: production
+      - key: MX_SEED_DEMO_DATA
+        value: "0"
       - key: DB_HOST
         value: 127.0.0.1
       - key: DB_USER
-        value: root
+        value: maxxi
       - key: DB_PASSWORD
-        value: render_demo
+        generateValue: true
       - key: DB_NAME
         value: sistema
+    disk:
+      name: maxxi-mysql
+      mountPath: /var/lib/mysql
+      sizeGB: 1

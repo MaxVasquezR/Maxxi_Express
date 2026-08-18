@@ -4,5 +4,5 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/inc/paths.php';
 
-header('Location: ' . mx_asset('login.php'));
+header('Location: ' . mx_asset('app.php'));
 exit;
